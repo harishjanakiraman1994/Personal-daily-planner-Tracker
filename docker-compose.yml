@@ -1,0 +1,26 @@
+services:
+  app:
+    build: .
+    container_name: bizos_app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file: .env
+    volumes:
+      - ./data:/app/data # SQLite database (back this up)
+      - ./uploads:/app/uploads # header/footer logos, UPI QR
+
+  # Optional: HTTPS from anywhere without opening router ports.
+  # Create a tunnel in the Cloudflare dashboard, put its token in .env as
+  # TUNNEL_TOKEN, point the public hostname to http://app:3000, then:
+  #   docker compose --profile tunnel up -d
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: bizos_tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      - app
+    profiles: ["tunnel"]

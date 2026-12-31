@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+/* Dark mode is class-based (.dark on <html>), toggled by ThemeToggle. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f8fafc;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --income: #065f46;
+  --expense: #be123c;
+  --warn: #92400e;
+  /* brand fills (bars, charts) */
+  --income-fill: #10b981;
+  --expense-fill: #ef4444;
+  --warn-fill: #f59e0b;
+
+  /* pill tones: AA text on a ~12% tint of itself */
+  --tone-green: #065f46;
+  --tone-orange: #9a3412;
+  --tone-sky: #0369a1;
+  --tone-violet: #6d28d9;
+  --tone-pink: #be185d;
+  --tone-rose: #be123c;
+  --tone-amber: #92400e;
+  --tone-indigo: #4338ca;
+  --tone-slate: #475569;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0f1115;
+  --card: #161920;
+  --border: #262a33;
+  --input: #3a3f4b;
+  --foreground: #e6e8ec;
+  --muted: #1d2129;
+  --muted-foreground: #9ba3af;
+  --primary: #818cf8; /* lighter indigo: AA as text on dark cards */
+  --primary-foreground: #0f1115; /* dark text on primary buttons */
+  --income: #34d399;
+  --expense: #fb7185;
+  --warn: #fbbf24;
+
+  --tone-green: #6ee7b7;
+  --tone-orange: #fdba74;
+  --tone-sky: #7dd3fc;
+  --tone-violet: #c4b5fd;
+  --tone-pink: #f9a8d4;
+  --tone-rose: #fda4af;
+  --tone-amber: #fcd34d;
+  --tone-indigo: #a5b4fc;
+  --tone-slate: #cbd5e1;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-warn: var(--warn);
+  --color-income-fill: var(--income-fill);
+  --color-expense-fill: var(--expense-fill);
+  --color-warn-fill: var(--warn-fill);
+  --color-on-fill: #022c22; /* icons/text on brand fills (7:1 on emerald) */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+  * {
+    border-color: var(--border);
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
+/* Pill tones */
+[data-tone] {
+  color: var(--tone);
+  background: color-mix(in oklab, var(--tone) 13%, transparent);
+}
+[data-tone="green"] { --tone: var(--tone-green); }
+[data-tone="orange"] { --tone: var(--tone-orange); }
+[data-tone="sky"] { --tone: var(--tone-sky); }
+[data-tone="violet"] { --tone: var(--tone-violet); }
+[data-tone="pink"] { --tone: var(--tone-pink); }
+[data-tone="rose"] { --tone: var(--tone-rose); }
+[data-tone="amber"] { --tone: var(--tone-amber); }
+[data-tone="indigo"] { --tone: var(--tone-indigo); }
+[data-tone="slate"] { --tone: var(--tone-slate); }
+[data-tone="income"] { --tone: var(--income); }
+[data-tone="expense"] { --tone: var(--expense); }
+[data-tone="warn"] { --tone: var(--warn); }
+[data-tone="primary"] { --tone: var(--primary); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  nav, .no-print { display: none !important; }
+  body { background: white; }
+}
