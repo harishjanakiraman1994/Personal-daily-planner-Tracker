@@ -7,6 +7,7 @@ import { db, schema } from "@/db";
 import type { WorkspaceSettings } from "@/db/schema";
 import { requireSession, startSession } from "@/lib/auth";
 import { getWorkspace } from "@/lib/data/workspace";
+import { MAX_TRIES, clearAttempts, lockMessage, reserveAttempt } from "@/lib/pin-attempts";
 import { removeUpload, saveUpload } from "@/lib/uploads";
 import { TONES } from "@/lib/utils";
 import { fieldErrors, pinSchema, type ActionResult } from "@/lib/validators";
@@ -114,8 +115,18 @@ export async function changePin(_prev: ActionResult, form: FormData): Promise<Ac
   const next = pinSchema.safeParse(form.get("newPin"));
   if (!next.success) return { ok: false, error: next.error.issues[0].message };
   if (form.get("confirmPin") !== next.data) return { ok: false, error: "The new PINs don't match" };
-  if (ws.pinHash && !(await verify(ws.pinHash, String(form.get("currentPin") ?? "")))) {
-    return { ok: false, error: "Current PIN is wrong" };
+  if (ws.pinHash) {
+    // Same 5-try limit as the login page, so an unlocked device can't be used to guess the PIN.
+    const attempt = reserveAttempt(workspaceId);
+    if (!attempt) return { ok: false, error: lockMessage(workspaceId) };
+    if (!(await verify(ws.pinHash, String(form.get("currentPin") ?? "")))) {
+      const locked = attempt.lockedUntil > Date.now();
+      return {
+        ok: false,
+        error: locked ? "Too many wrong tries. Locked for 5 minutes." : `Current PIN is wrong. ${MAX_TRIES - attempt.failedAttempts} tries left.`,
+      };
+    }
+    clearAttempts(workspaceId);
   }
   // New PIN signs out every other device; this one gets a fresh session.
   const version = ws.sessionVersion + 1;

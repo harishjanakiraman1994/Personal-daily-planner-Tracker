@@ -171,6 +171,22 @@ test("changing the PIN signs out other devices", async ({ browser }) => {
   await other.goto("/transactions");
   await expect(other).toHaveURL(/\/login/);
 
+  // Change PIN on an unlocked device also counts wrong current-PIN tries.
+  await page.goto("/settings");
+  await page.getByLabel("Current PIN").fill("0000");
+  await page.getByLabel("New PIN", { exact: true }).fill("1111");
+  await page.getByLabel("Confirm new PIN").fill("1111");
+  await page.getByRole("button", { name: "Change PIN" }).click();
+  await expect(page.getByRole("status")).toContainText("Current PIN is wrong. 4 tries left.");
+  // The right PIN clears the count again, so the login checks below start from 5.
+  await page.getByLabel("Current PIN").fill("1357");
+  await page.getByLabel("New PIN", { exact: true }).fill("1357");
+  await page.getByLabel("Confirm new PIN").fill("1357");
+  await page.getByRole("button", { name: "Change PIN" }).click();
+  await expect(page.getByRole("status").last()).toContainText("PIN changed");
+  await page.goto("/transactions");
+  await expect(page).toHaveURL("/transactions");
+
   // Wrong PINs count down, then lock (this device's session is unaffected).
   for (let i = 4; i >= 1; i--) {
     await other.getByLabel("PIN", { exact: true }).fill("0000");
