@@ -28,7 +28,7 @@ export async function proxy(req: NextRequest) {
   const now = Math.floor(Date.now() / 1000);
   if (session.iat && now - session.iat > REFRESH_AFTER) {
     const secure = req.headers.get("x-forwarded-proto") === "https" || req.nextUrl.protocol === "https:";
-    res.cookies.set(SESSION_COOKIE, await signSession(session.ws), cookieOptions(secure));
+    res.cookies.set(SESSION_COOKIE, await signSession(session.ws, session.v), cookieOptions(secure));
   }
   return res;
 }

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import type { WorkspaceSettings } from "@/db/schema";
-import { requireSession } from "@/lib/auth";
+import { requireSession, startSession } from "@/lib/auth";
 import { getWorkspace } from "@/lib/data/workspace";
 import { removeUpload, saveUpload } from "@/lib/uploads";
 import { TONES } from "@/lib/utils";
@@ -117,6 +117,12 @@ export async function changePin(_prev: ActionResult, form: FormData): Promise<Ac
   if (ws.pinHash && !(await verify(ws.pinHash, String(form.get("currentPin") ?? "")))) {
     return { ok: false, error: "Current PIN is wrong" };
   }
-  db.update(w).set({ pinHash: await hash(next.data) }).where(eq(w.id, workspaceId)).run();
-  return { ok: true, message: "PIN changed" };
+  // New PIN signs out every other device; this one gets a fresh session.
+  const version = ws.sessionVersion + 1;
+  db.update(w)
+    .set({ pinHash: await hash(next.data), sessionVersion: version })
+    .where(eq(w.id, workspaceId))
+    .run();
+  await startSession(workspaceId, version);
+  return { ok: true, message: "PIN changed. Other devices are signed out." };
 }

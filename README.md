@@ -20,6 +20,8 @@ docker compose up -d --build
 Open `http://<server-ip>:3000`. On first visit you set a 4–6 digit PIN.
 
 ### Access from anywhere (HTTPS, no open ports)
+Set your PIN on the local network **before** you turn the tunnel on. Until a PIN exists, whoever opens the app first gets to set it.
+
 1. In the Cloudflare Zero Trust dashboard, create a **Tunnel** and copy its token into `.env` as `TUNNEL_TOKEN`.
 2. Add a public hostname (e.g. `app.yourdomain.in`) pointing to `http://app:3000`.
 3. Run `docker compose --profile tunnel up -d`.

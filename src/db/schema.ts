@@ -49,6 +49,7 @@ export const workspaces = sqliteTable("workspaces", {
   pinHash: text("pin_hash"),
   failedAttempts: integer("failed_attempts").notNull().default(0),
   lockedUntil: integer("locked_until").notNull().default(0),
+  sessionVersion: integer("session_version").notNull().default(0),
   createdAt: createdAt(),
 });
 

@@ -149,3 +149,39 @@ for (const theme of ["light", "dark"] as const) {
     expect(all, all.join("\n")).toEqual([]);
   });
 }
+
+test("changing the PIN signs out other devices", async ({ browser }) => {
+  const other = await (await browser.newContext()).newPage();
+  await other.goto("/login");
+  await other.getByLabel("PIN", { exact: true }).fill("2468");
+  await other.getByRole("button", { name: "Unlock" }).click();
+  await expect(other).toHaveURL("/");
+
+  await page.goto("/settings");
+  await page.getByLabel("Current PIN").fill("2468");
+  await page.getByLabel("New PIN", { exact: true }).fill("1357");
+  await page.getByLabel("Confirm new PIN").fill("1357");
+  await page.getByRole("button", { name: "Change PIN" }).click();
+  await expect(page.getByRole("status")).toContainText("Other devices are signed out");
+
+  await page.goto("/transactions"); // this device keeps working
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page).toHaveURL("/transactions");
+
+  await other.goto("/transactions");
+  await expect(other).toHaveURL(/\/login/);
+
+  // Wrong PINs count down, then lock (this device's session is unaffected).
+  for (let i = 4; i >= 1; i--) {
+    await other.getByLabel("PIN", { exact: true }).fill("0000");
+    await other.getByRole("button", { name: "Unlock" }).click();
+    await expect(other.getByText(`Wrong PIN. ${i} tries left.`)).toBeVisible();
+  }
+  await other.getByLabel("PIN", { exact: true }).fill("0000");
+  await other.getByRole("button", { name: "Unlock" }).click();
+  await expect(other.getByText("Locked for 5 minutes")).toBeVisible();
+  await other.getByLabel("PIN", { exact: true }).fill("1357"); // right PIN is refused while locked
+  await other.getByRole("button", { name: "Unlock" }).click();
+  await expect(other.getByText(/Try again in \d+ min/)).toBeVisible();
+  await other.context().close();
+});

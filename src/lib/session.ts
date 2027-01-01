@@ -5,7 +5,8 @@ export const SESSION_COOKIE = "bizos_session";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 30; // 30 days, sliding
 export const REFRESH_AFTER = 60 * 60 * 24; // re-issue once a day
 
-export type SessionPayload = { ws: string; iat?: number; exp?: number };
+/** `v` is the workspace's session_version; bumping it in the DB signs out every device. */
+export type SessionPayload = { ws: string; v: number; iat?: number; exp?: number };
 
 function secret() {
   const s = process.env.SESSION_SECRET;
@@ -18,8 +19,8 @@ function secret() {
   return new TextEncoder().encode(s);
 }
 
-export async function signSession(ws: string): Promise<string> {
-  return new SignJWT({ ws })
+export async function signSession(ws: string, v: number): Promise<string> {
+  return new SignJWT({ ws, v })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${SESSION_MAX_AGE}s`)
@@ -30,7 +31,7 @@ export async function verifySession(token: string | undefined): Promise<SessionP
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
-    if (typeof payload.ws !== "string") return null;
+    if (typeof payload.ws !== "string" || typeof payload.v !== "number") return null;
     return payload as SessionPayload;
   } catch {
     return null;
