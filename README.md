@@ -19,6 +19,19 @@ docker compose up -d --build
 
 Open `http://<server-ip>:3000`. On first visit you set a 4–6 digit PIN.
 
+### Home server with Tailscale (no open ports)
+Open only to devices on your Tailscale network, with HTTPS, next to any other app on the server:
+```bash
+cd /data/apps && git clone <this repo> bizos
+cd bizos && mkdir -p data uploads
+# .env: SESSION_SECRET (openssl rand -base64 48), APP_BIND=127.0.0.1, APP_PORT=3000, APP_UID/APP_GID from `id -u` / `id -g`
+docker compose up -d --build
+sudo tailscale serve --bg --https=8443 http://127.0.0.1:3000
+```
+Then open `https://<server-name>.<tailnet>.ts.net:8443`. `APP_BIND=127.0.0.1` keeps the app off the home network itself.
+
+Update to a new version: `git pull && docker compose up -d --build`.
+
 ### Access from anywhere (HTTPS, no open ports)
 Set your PIN on the local network **before** you turn the tunnel on. Until a PIN exists, whoever opens the app first gets to set it.
 
